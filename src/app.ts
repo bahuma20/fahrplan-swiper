@@ -91,6 +91,7 @@ export class App {
     try {
       await request('swipes', 'POST', { eventId: talk.id, decision });
       this.talks.update(talks => talks.slice(1));
+      window.scrollTo(0, 0);
     } catch (error) {
       this.showError(error);
     } finally {

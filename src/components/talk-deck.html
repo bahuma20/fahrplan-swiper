@@ -13,8 +13,14 @@
     <div class="swipe-error"><p class="error" role="alert">{{ error() }}</p><button [disabled]="busy()" class="text-button" type="button" (click)="reload.emit()">Liste neu laden</button></div>
   }
   <div class="action-row">
-    <button class="action like" type="button" [disabled]="disabled()" (click)="swipe.emit('like')"><span aria-hidden="true">👍</span> Gefällt mir</button>
-    <button class="action pass" type="button" [disabled]="disabled()" (click)="swipe.emit('pass')"><span aria-hidden="true">👎</span> Kein Interesse</button>
+    <button class="action like" type="button" [disabled]="disabled()" [attr.aria-busy]="pending() === 'like' ? 'true' : null" (click)="swipe.emit('like')">
+      <span class="action-icon" [class.action-spinner]="pending() === 'like'" aria-hidden="true">{{ pending() === 'like' ? '' : '👍' }}</span>
+      Gefällt mir
+    </button>
+    <button class="action pass" type="button" [disabled]="disabled()" [attr.aria-busy]="pending() === 'pass' ? 'true' : null" (click)="swipe.emit('pass')">
+      <span class="action-icon" [class.action-spinner]="pending() === 'pass'" aria-hidden="true">{{ pending() === 'pass' ? '' : '👎' }}</span>
+      Kein Interesse
+    </button>
   </div>
   <span class="sr-only" role="status">{{ pending() ? 'Entscheidung wird gespeichert.' : talk().title }}</span>
 </div>

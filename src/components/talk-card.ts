@@ -12,8 +12,8 @@ import { type Decision, type Talk } from '../api';
     '(pointerdown)': 'startGesture($event)',
     '(pointermove)': 'moveGesture($event)',
     '(pointerup)': 'endGesture($event)',
-    '(pointercancel)': 'cancelGesture()',
-    '(lostpointercapture)': 'cancelGesture()',
+    '(pointercancel)': 'cancelPointer($event)',
+    '(lostpointercapture)': 'onLostPointerCapture($event)',
   },
 })
 export class TalkCard {
@@ -42,7 +42,7 @@ export class TalkCard {
     const y = event.clientY - start.y;
     if (!this.dragging()) {
       if (Math.abs(y) > 10 && Math.abs(y) > Math.abs(x)) {
-        this.cancelGesture();
+        this.resetGesture();
         return;
       }
       if (Math.abs(x) < 10 || Math.abs(x) < Math.abs(y)) return;
@@ -55,13 +55,22 @@ export class TalkCard {
   endGesture(event: PointerEvent) {
     if (this.gesture?.pointer !== event.pointerId) return;
     const offset = this.offset();
-    this.cancelGesture();
+    this.resetGesture();
     if (Math.abs(offset) >= 70 && !this.disabled()) {
       this.swipe.emit(offset < 0 ? 'like' : 'pass');
     }
   }
 
-  cancelGesture() {
+  cancelPointer(event: PointerEvent) {
+    if (this.gesture?.pointer === event.pointerId) this.resetGesture();
+  }
+
+  onLostPointerCapture(event: PointerEvent) {
+    // Taking capture from a child emits a bubbling lostpointercapture on that child.
+    if (event.target === event.currentTarget) this.cancelPointer(event);
+  }
+
+  private resetGesture() {
     this.gesture = undefined;
     this.dragging.set(false);
     this.offset.set(0);
