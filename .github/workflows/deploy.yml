@@ -36,12 +36,12 @@ jobs:
 
       - name: PHP-Syntax prüfen
         run: |
-          docker run --rm -v "$PWD:/app:ro" -w /app php:8.4-cli +            sh -ec 'for file in backend/api.php backend/hub.php public/index.php; do php -l "$file"; done'
+          docker run --rm -v "$PWD:/app:ro" -w /app php:8.4-cli sh -ec 'for file in backend/api.php backend/hub.php public/index.php; do php -l "$file"; done'
 
       - name: Deployment-Paket erstellen
         run: |
           test -s public/browser/index.html
-          tar -czf release.tar.gz +            backend/api.php backend/hub.php public/index.php public/.htaccess public/browser
+          tar -czf release.tar.gz backend/api.php backend/hub.php public/index.php public/.htaccess public/browser
 
       - name: Deployment-Paket ablegen
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
