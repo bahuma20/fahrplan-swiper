@@ -5,8 +5,10 @@
 <progress [value]="seen()" [max]="total()" aria-label="Gesehene Talks"></progress>
 <p class="direction"><span>← Gefällt mir</span><span>Kein Interesse →</span></p>
 
-<article appTalkCard class="talk" [talk]="talk()" [disabled]="disabled()" [pending]="pending() !== null"
-  (swipe)="swipe.emit($event)"></article>
+@for (card of [talk()]; track card.id) {
+  <article appTalkCard class="talk" [talk]="card" [disabled]="disabled()" [pending]="pending() !== null"
+    (swipe)="swipe.emit($event)"></article>
+}
 
 <div class="actions">
   @if (error()) {

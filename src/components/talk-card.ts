@@ -31,7 +31,7 @@ export class TalkCard {
 
   startGesture(event: PointerEvent) {
     if (event.pointerType === 'mouse' || !event.isPrimary || this.disabled()
-        || (event.target as HTMLElement).closest('a, button, [tabindex]')) return;
+        || (event.target as HTMLElement).closest('a, button, [tabindex]:not(.talk-scroll)')) return;
     this.gesture = { pointer: event.pointerId, x: event.clientX, y: event.clientY };
   }
 

@@ -127,7 +127,10 @@ dd { color: var(--muted); margin: 3px 0 0; font-size: .88rem; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .finish-icon { display: inline-grid; place-items: center; width: 52px; height: 52px; background: var(--green); color: var(--background); font-size: 1.8rem; margin-bottom: 20px; }
 
-.deck { max-width: 740px; margin: auto; }
+app-root:has(.deck) { height: 100dvh; }
+.shell:has(.deck) { display: flex; flex-direction: column; min-height: 0; padding-block: clamp(8px, 2.4dvh, 24px) 0; }
+.deck { display: flex; flex: 1; flex-direction: column; min-height: 0; width: min(100%, 740px); margin: 0 auto; }
+.deck > :not(.talk) { flex-shrink: 0; }
 body:has(.deck) { overflow-x: clip; }
 .deck-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 12px; margin-bottom: 8px; }
 .deck-heading h1 { font-size: clamp(2.15rem, 6vw, 3.5rem); line-height: 1; }
@@ -139,11 +142,13 @@ progress::-moz-progress-bar { background: var(--green); }
 .direction { display: flex; justify-content: space-between; gap: 8px; padding: 13px 0; color: var(--muted); }
 .direction span:first-child { color: var(--green); }
 .direction span:last-child { color: var(--pink); }
-.talk { position: relative; touch-action: pan-y pinch-zoom; border: 1px solid var(--edge); border-top: 3px solid var(--green); background: var(--surface); transition: transform .18s ease-out, opacity .18s ease-out; overflow-wrap: anywhere; }
+.talk { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; touch-action: pan-y pinch-zoom; border: 1px solid var(--edge); border-top: 3px solid var(--green); background: var(--surface); transition: transform .18s ease-out, opacity .18s ease-out; overflow-wrap: anywhere; }
+.talk-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; touch-action: pan-y pinch-zoom; }
+.talk-scroll:focus-visible { outline-offset: -3px; }
 .talk.dragging { transition: none; user-select: none; }
 .talk.pending { opacity: .64; }
 .banner { display: block; width: 100%; max-height: 250px; object-fit: cover; }
-.swipe-stamp { position: absolute; z-index: 1; top: 16px; right: 15px; transform: rotate(8deg); color: var(--background); background: var(--green); padding: 5px 11px; font-weight: 700; }
+.swipe-stamp { position: absolute; z-index: 1; top: 16px; right: 15px; transform: rotate(8deg); color: var(--background); background: var(--green); padding: 5px 11px; font-weight: 700; pointer-events: none; }
 .stamp-pass { right: auto; left: 15px; transform: rotate(-8deg); background: var(--pink); }
 .talk-body { padding: clamp(20px, 5vw, 36px); }
 .track { margin-bottom: 9px; }
@@ -159,7 +164,7 @@ progress::-moz-progress-bar { background: var(--green); }
 .description p + p { margin-top: .75em; }
 .description pre { overflow: auto; background: var(--background); padding: 10px; }
 .tags { margin-top: 18px; }
-.actions { position: sticky; bottom: 0; margin-top: 12px; padding: 8px 0 max(12px, env(safe-area-inset-bottom)); background: var(--background); }
+.actions { margin-top: 12px; padding: 8px 0 max(12px, env(safe-area-inset-bottom)); background: var(--background); }
 .action-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 .action { display: flex; justify-content: center; align-items: center; gap: 7px; min-height: 49px; padding: 6px 8px; border: 1px solid transparent; font-size: clamp(.8rem, 3.5vw, .98rem); font-weight: 700; }
 .action[aria-busy="true"] { opacity: 1; }
@@ -169,7 +174,7 @@ progress::-moz-progress-bar { background: var(--green); }
 .pass { color: var(--pink); background: var(--background); border-color: var(--pink); }
 .like:hover:enabled { background: var(--green-hover); }
 .pass:hover:enabled { color: var(--background); background: var(--pink); }
-.swipe-error { margin-bottom: 6px; }
+.swipe-error { max-height: 20dvh; overflow-y: auto; margin-bottom: 6px; }
 .text-button { color: var(--green); border: 0; background: transparent; padding: 3px 0; text-decoration: underline; font-size: .9rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
