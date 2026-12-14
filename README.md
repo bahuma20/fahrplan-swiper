@@ -30,23 +30,25 @@ Das Apache-Webroot ist `public/`. Für einen Betrieb außerhalb von Lando sind P
 
 ## Automatisch über GitHub Actions bereitstellen
 
-Der [Workflow](.github/workflows/deploy.yml) baut Angular reproduzierbar mit `npm ci`, prüft die PHP-Dateien mit PHP 8.4 und erzeugt ein Release-Artefakt. Ein separater Job überträgt das Release per rsync über SSH, wenn auf dem Standardbranch gebaut wird und das Ziel `DEPLOY_WEB_ROOT` gesetzt ist. Pushes auf `main` und `master` starten Builds. Auf dem Standardbranch lässt sich der Workflow auch manuell im Actions-Tab starten.
+Der [Workflow](.github/workflows/deploy.yml) baut Angular reproduzierbar mit `npm ci`, prüft die PHP-Dateien mit PHP 8.4 und erzeugt ein Release-Artefakt. Ein separater Job überträgt das Release per rsync über SSH, wenn auf dem Standardbranch gebaut wird und `DEPLOY_WEB_ROOT` sowie `DEPLOY_USER` gesetzt sind. Pushes auf `main` und `master` starten Builds. Auf dem Standardbranch lässt sich der Workflow auch manuell im Actions-Tab starten.
 
-Richte einen eigenen Apache-DocumentRoot für Fahrplan Swiper ein, etwa `/home/account/fahrplan-swiper/public`. Das Skript legt das private Verzeichnis `backend` neben `public` an. Der SSH-Benutzer braucht Schreibrechte im DocumentRoot und im Backend-Verzeichnis oder dessen Elternverzeichnis. PHP braucht Lesezugriff auf das Backend. Der MySQL-Benutzer benötigt für `SWIPED_EVENTS` Lese- und Schreibrechte sowie zur erstmaligen automatischen Tabellenerstellung das Recht `CREATE`.
+Richte einen eigenen Apache-DocumentRoot für Fahrplan Swiper ein. Das Skript legt `DEPLOY_BACKEND_DIR` außerhalb des öffentlich erreichbaren Verzeichnisses an und konfiguriert Apache mit `SetEnv FAHRPLAN_BACKEND_DIR`. Auf Plesk muss das Backend außerhalb des gesamten `httpdocs` liegen, auch wenn die Subdomain einen eigenen DocumentRoot darunter hat. Der SSH-Benutzer braucht Schreibrechte im DocumentRoot und im Backend-Verzeichnis oder dessen Elternverzeichnis. PHP braucht Lesezugriff auf das Backend. Der MySQL-Benutzer benötigt für `SWIPED_EVENTS` Lese- und Schreibrechte sowie zur erstmaligen automatischen Tabellenerstellung das Recht `CREATE`.
 
-Hinterlege die folgenden Werte in GitHub Actions. `DEPLOY_WEB_ROOT` muss als Repository-Variable gesetzt sein. Die übrigen Werte können in der Umgebung `production` hinterlegt werden. Falls die Umgebung eine Branch-Regel hat, muss der Standardbranch für Deployments zugelassen sein.
+Hinterlege die folgenden Werte in GitHub Actions. `DEPLOY_WEB_ROOT` und `DEPLOY_USER` müssen als Repository-Variablen gesetzt sein. Die übrigen Werte können in der Umgebung `production` hinterlegt werden. Falls die Umgebung eine Branch-Regel hat, muss der Standardbranch für Deployments zugelassen sein.
 
 | Typ | Name | Wert |
 | --- | --- | --- |
 | Variable | `DEPLOY_HOST` | SSH-Hostname |
-| Variable | `DEPLOY_USER` | SSH-Benutzer |
+| Repository-Variable | `DEPLOY_USER` | SSH-Benutzer |
 | Variable | `DEPLOY_PORT` | SSH-Port, Standard `22` |
 | Repository-Variable | `DEPLOY_WEB_ROOT` | Absoluter, kanonischer Pfad zum projektspezifischen DocumentRoot |
+| Variable | `DEPLOY_BACKEND_DIR` | Absoluter, privater Backend-Pfad außerhalb aller DocumentRoots |
+| Variable | `DEPLOY_PUBLIC_URL` | Optionale HTTPS-Adresse der App für den API-Check nach dem Upload |
 | Variable | `DEPLOY_PHP_CACHE_HOOK` | Optionaler absoluter Pfad zu einem ausführbaren Skript zum Aktualisieren des Web-PHP-OPcache |
 | Secret | `DEPLOY_SSH_PRIVATE_KEY` | Privater Deployment-Schlüssel für den automatischen SSH-Login |
 | Secret | `DEPLOY_SSH_KNOWN_HOSTS` | Verifizierte `known_hosts`-Zeile des SSH-Servers, bei abweichendem Port mit `[hostname]:port` |
 
-Die Zugangsdaten zu MySQL werden auf dem Server eingerichtet. Bei Verwendung der privaten Datei `backend/config.php` sieht ihre Struktur so aus.
+Die Zugangsdaten zu MySQL werden auf dem Server eingerichtet. Bei Verwendung der privaten Datei `config.php` in `DEPLOY_BACKEND_DIR` sieht ihre Struktur so aus.
 
 ```php
 <?php

@@ -53,7 +53,7 @@ jobs:
 
   deploy:
     name: Auf den Webspace übertragen
-    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && vars.DEPLOY_WEB_ROOT != ''
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && vars.DEPLOY_WEB_ROOT != '' && vars.DEPLOY_USER != ''
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -75,6 +75,7 @@ jobs:
           DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
           DEPLOY_USER: ${{ vars.DEPLOY_USER }}
           DEPLOY_WEB_ROOT: ${{ vars.DEPLOY_WEB_ROOT }}
+          DEPLOY_BACKEND_DIR: ${{ vars.DEPLOY_BACKEND_DIR }}
           DEPLOY_PHP_CACHE_HOOK: ${{ vars.DEPLOY_PHP_CACHE_HOOK }}
           DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
           DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
@@ -86,3 +87,10 @@ jobs:
           mkdir release
           tar -xzf release.tar.gz -C release
           bash .github/scripts/deploy.sh release
+
+      - name: Öffentliche API prüfen
+        if: vars.DEPLOY_PUBLIC_URL != ''
+        env:
+          DEPLOY_PUBLIC_URL: ${{ vars.DEPLOY_PUBLIC_URL }}
+        run: |
+          curl --proto '=https' --fail --silent --show-error --retry 3 --max-time 20 "${DEPLOY_PUBLIC_URL%/}/api/session" | jq -e '.authenticated == false'
