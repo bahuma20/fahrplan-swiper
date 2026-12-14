@@ -1,0 +1,20 @@
+<div class="deck-heading">
+  <h1 id="deck-title">Talks entdecken</h1>
+  <span>{{ seen() }} / {{ total() }} gesehen</span>
+</div>
+<progress [value]="seen()" [max]="total()" aria-label="Gesehene Talks"></progress>
+<p class="direction"><span>← Gefällt mir</span><span>Kein Interesse →</span></p>
+
+<article appTalkCard class="talk" [talk]="talk()" [disabled]="disabled()" [pending]="pending() !== null"
+  (swipe)="swipe.emit($event)"></article>
+
+<div class="actions">
+  @if (error()) {
+    <div class="swipe-error"><p class="error" role="alert">{{ error() }}</p><button [disabled]="busy()" class="text-button" type="button" (click)="reload.emit()">Liste neu laden</button></div>
+  }
+  <div class="action-row">
+    <button class="action like" type="button" [disabled]="disabled()" (click)="swipe.emit('like')"><span aria-hidden="true">👍</span> Gefällt mir</button>
+    <button class="action pass" type="button" [disabled]="disabled()" (click)="swipe.emit('pass')"><span aria-hidden="true">👎</span> Kein Interesse</button>
+  </div>
+  <span class="sr-only" role="status">{{ pending() ? 'Entscheidung wird gespeichert.' : talk().title }}</span>
+</div>

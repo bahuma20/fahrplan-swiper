@@ -1,0 +1,31 @@
+@let currentTalk = talk();
+@if (currentTalk.imageUrl && brokenBanner() !== currentTalk.id) {
+  <img class="banner" [src]="currentTalk.imageUrl" alt="" draggable="false" (error)="brokenBanner.set(currentTalk.id)">
+}
+@if (offset() < -35 || offset() > 35) {
+  <span class="swipe-stamp" [class.stamp-pass]="offset() > 0" aria-hidden="true">{{ offset() < 0 ? 'Gefällt mir' : 'Kein Interesse' }}</span>
+}
+<div class="talk-body">
+  @if (currentTalk.track) { <p class="eyebrow track">{{ currentTalk.track }}</p> }
+  <h2>{{ currentTalk.title }}</h2>
+  @if (currentTalk.speakers.length) {
+    <ul class="speakers" aria-label="Speaker">
+      @for (speaker of currentTalk.speakers; track $index) {
+        <li>
+          @if (speaker.username && speaker.displayName && speaker.username !== speaker.displayName) {
+            <span class="speaker" tabindex="0" [attr.aria-label]="speaker.username + ' – ' + speaker.displayName">{{ speaker.username }}<span class="tooltip" aria-hidden="true">{{ speaker.displayName }}</span></span>
+          } @else {
+            {{ speaker.username || speaker.displayName }}
+          }
+        </li>
+      }
+    </ul>
+  }
+  @if (currentTalk.abstract) { <p class="abstract">{{ currentTalk.abstract }}</p> }
+  @if (currentTalk.description) { <div class="description" [innerHTML]="description()"></div> }
+  @if (currentTalk.tags.length) {
+    <ul class="tags" aria-label="Tags">
+      @for (tag of currentTalk.tags; track $index) { <li>{{ tag }}</li> }
+    </ul>
+  }
+</div>

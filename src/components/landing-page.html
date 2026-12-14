@@ -1,0 +1,39 @@
+<section class="intro" aria-labelledby="intro-title">
+  <div>
+    <p class="eyebrow"><span class="indicator"></span> Chaos Communication Congress</p>
+    <h1 id="intro-title">Dein Congress.<br><em>Dein Fahrplan.</em></h1>
+    <p class="intro-copy">Swipe dich durch die offiziellen Talks und speichere deine Favoriten direkt im Hub. So entsteht dein persönlicher Fahrplan für den 40C3.</p>
+  </div>
+  <div class="illustration" aria-hidden="true">
+    <div class="citizen"></div>
+    <div class="sample-left">← ♥</div>
+    <div class="sample-right">× →</div>
+  </div>
+</section>
+
+<div class="landing-grid">
+  <section class="panel connect" aria-labelledby="connect-title">
+    <h2 id="connect-title">Mit dem Hub verbinden</h2>
+    <ol class="steps">
+      <li><a [href]="tokenUrl" target="_blank" rel="noopener noreferrer">API-Token im Hub erstellen <span aria-hidden="true">↗</span></a></li>
+      <li>Wähle mindestens diese Berechtigungen.
+        <div class="scopes"><code>openid</code><code>read_public</code><code>read_favorites</code><code>write_favorites</code></div>
+      </li>
+    </ol>
+    <form (submit)="submit($event, tokenInput.value)">
+      <label for="token">Hub-API-Token</label>
+      <input #tokenInput id="token" name="token" type="password" placeholder="Token einfügen" autocomplete="off" spellcheck="false" maxlength="4096" required [disabled]="busy()">
+      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+      <button class="primary" type="submit" [disabled]="busy()">{{ busy() ? 'Verbinde …' : 'Talks entdecken' }} <span aria-hidden="true">→</span></button>
+    </form>
+  </section>
+
+  <section class="panel details" aria-labelledby="privacy-title">
+    <h2 id="privacy-title">Was wird gespeichert?</h2>
+    <dl>
+      <div><dt>In deiner Browser-Session</dt><dd>Ein Session-Cookie. Der API-Token und deine Hub-Nutzer-ID liegen in der zugehörigen Session auf dem Server. Beim Abmelden wird diese Session gelöscht.</dd></div>
+      <div><dt>In der Datenbank</dt><dd>Deine Hub-Nutzer-ID und die IDs der Talks, die du gesehen hast. So kannst du später weitermachen.</dd></div>
+      <div><dt>Im CCC Hub</dt><dd>Talks, die dir gefallen, werden in deinem Hub-Konto als Favoriten gespeichert.</dd></div>
+    </dl>
+  </section>
+</div>

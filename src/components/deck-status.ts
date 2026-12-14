@@ -1,0 +1,20 @@
+import { Component, input, output } from '@angular/core';
+
+export type DeckStatusMode = 'checking' | 'loading' | 'load-error' | 'complete';
+
+@Component({
+  selector: 'section[appDeckStatus]',
+  templateUrl: './deck-status.html',
+  host: {
+    '[class.finish]': 'mode() === "complete"',
+    '[attr.role]': 'mode() === "checking" || mode() === "loading" ? "status" : null',
+  },
+})
+export class DeckStatus {
+  readonly mode = input.required<DeckStatusMode>();
+  readonly total = input.required<number>();
+  readonly error = input.required<string>();
+  readonly busy = input.required<boolean>();
+  readonly retry = output<void>();
+  readonly scheduleUrl = 'https://events.ccc.de/congress/2026/hub/de/schedule/?mode=list&favorited=1&kind=all';
+}

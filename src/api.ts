@@ -1,0 +1,32 @@
+export interface Talk {
+  id: string;
+  title: string;
+  track: string | null;
+  abstract: string | null;
+  description: string | null;
+  tags: string[];
+  speakers: { username: string | null; displayName: string }[];
+  imageUrl: string | null;
+}
+
+export type Decision = 'like' | 'pass';
+
+export class RequestError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+export async function request<T>(path: string, method = 'GET', body?: object): Promise<T> {
+  const response = await fetch('/api/' + path, {
+    method,
+    headers: { 'X-Fahrplan': '1', ...(body && { 'Content-Type': 'application/json' }) },
+    body: body && JSON.stringify(body),
+    signal: AbortSignal.timeout(45_000),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) {
+    throw new RequestError(response.status, data?.message || 'Der Server antwortet gerade nicht korrekt.');
+  }
+  return data;
+}
