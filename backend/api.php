@@ -105,7 +105,7 @@ header('Referrer-Policy: no-referrer');
 
 try {
     require __DIR__ . '/vendor/autoload.php';
-    Dotenv\Dotenv::createImmutable(__DIR__)->safeLoad();
+    Dotenv\Dotenv::createImmutable([dirname(__DIR__), __DIR__])->safeLoad();
 
     $method = $_SERVER['REQUEST_METHOD'];
     $route = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);

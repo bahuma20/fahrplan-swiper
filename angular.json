@@ -23,6 +23,11 @@
           },
           "configurations": {
             "production": { "outputHashing": "all" },
+            "deployment": {
+              "outputHashing": "all",
+              "deployUrl": "/",
+              "outputPath": { "base": "dist/deployment", "browser": "" }
+            },
             "development": { "optimization": false, "sourceMap": true }
           },
           "defaultConfiguration": "production"

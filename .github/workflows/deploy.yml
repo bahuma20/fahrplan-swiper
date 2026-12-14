@@ -32,7 +32,7 @@ jobs:
       - name: Angular bauen
         run: |
           npm ci
-          npm run build
+          npm run build -- --configuration deployment
 
       - name: PHP-Syntax prüfen
         run: |
@@ -44,9 +44,14 @@ jobs:
 
       - name: Deployment-Paket erstellen
         run: |
-          test -s public/browser/index.html
+          test -s dist/deployment/index.html
           test -s backend/vendor/autoload.php
-          tar -czf release.tar.gz backend/api.php backend/hub.php backend/vendor public/index.php public/.htaccess public/browser
+          mkdir -p release/public release/backend
+          cp -a dist/deployment/. release/public/
+          cp public/index.php public/.htaccess release/public/
+          cp backend/api.php backend/hub.php release/backend/
+          cp -a backend/vendor release/backend/
+          tar -czf release.tar.gz -C release public backend
 
       - name: Deployment-Paket ablegen
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -80,7 +85,6 @@ jobs:
           DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
           DEPLOY_USER: ${{ vars.DEPLOY_USER }}
           DEPLOY_WEB_ROOT: ${{ vars.DEPLOY_WEB_ROOT }}
-          DEPLOY_BACKEND_DIR: ${{ vars.DEPLOY_BACKEND_DIR }}
           DEPLOY_PHP_CACHE_HOOK: ${{ vars.DEPLOY_PHP_CACHE_HOOK }}
           DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
           DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}

@@ -1,5 +1,6 @@
 /node_modules/
 /.angular/
+/dist/
 /public/browser/
 /backend/config.php
 /.env
