@@ -29,11 +29,10 @@ function logout(): void
 
 function database(): PDO
 {
-    $config = is_file(__DIR__ . '/config.php') ? require __DIR__ . '/config.php' : [];
     $db = new PDO(
-        getenv('DB_DSN') ?: ($config['dsn'] ?? 'mysql:host=database;dbname=fahrplan;charset=utf8mb4'),
-        getenv('DB_USER') ?: ($config['user'] ?? 'fahrplan'),
-        getenv('DB_PASSWORD') ?: ($config['password'] ?? 'fahrplan'),
+        getenv('DB_DSN') ?: ($_ENV['DB_DSN'] ?? $_SERVER['DB_DSN'] ?? 'mysql:host=database;dbname=fahrplan;charset=utf8mb4'),
+        getenv('DB_USER') ?: ($_ENV['DB_USER'] ?? $_SERVER['DB_USER'] ?? 'fahrplan'),
+        getenv('DB_PASSWORD') ?: ($_ENV['DB_PASSWORD'] ?? $_SERVER['DB_PASSWORD'] ?? 'fahrplan'),
         [PDO::ATTR_EMULATE_PREPARES => false],
     );
     $db->exec('CREATE TABLE IF NOT EXISTS SWIPED_EVENTS (
@@ -105,6 +104,9 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 
 try {
+    require __DIR__ . '/vendor/autoload.php';
+    Dotenv\Dotenv::createImmutable(__DIR__)->safeLoad();
+
     $method = $_SERVER['REQUEST_METHOD'];
     $route = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
     $routes = ['/api/session' => ['GET', 'POST', 'DELETE'], '/api/talks' => ['GET'], '/api/swipes' => ['POST'], '/api/banner' => ['GET']];

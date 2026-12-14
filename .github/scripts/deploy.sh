@@ -25,7 +25,7 @@ if [[ $web_root != /*/* || $backend_dir != /*/* || ! $backend_dir =~ ^[a-zA-Z0-9
   echo 'Prüfe die absoluten Pfade zu DocumentRoot, Backend und optionalem PHP-Cache-Skript.' >&2
   exit 1
 fi
-for part in public/index.php public/.htaccess public/browser/index.html backend/api.php backend/hub.php; do
+for part in public/index.php public/.htaccess public/browser/index.html backend/api.php backend/hub.php backend/vendor/autoload.php; do
   if [[ ! -s $release/$part ]]; then
     echo "Deployment-Paket ist unvollständig: $part fehlt." >&2
     exit 1
@@ -104,6 +104,7 @@ rsync_command=(rsync --recursive --times --omit-dir-times --checksum --delay-upd
 } > "$temp_dir/.htaccess"
 chmod 644 "$temp_dir/.htaccess"
 "${rsync_command[@]}" --exclude='/browser/index.html' --exclude='/index.php' --exclude='/.htaccess' -- "$release/public/" "fahrplan-deploy:$web_root/"
+"${rsync_command[@]}" -- "$release/backend/vendor" "fahrplan-deploy:$backend_dir/"
 "${rsync_command[@]}" -- "$release/backend/api.php" "$release/backend/hub.php" "fahrplan-deploy:$backend_dir/"
 "${rsync_command[@]}" -- "$release/public/index.php" "$temp_dir/.htaccess" "fahrplan-deploy:$web_root/"
 

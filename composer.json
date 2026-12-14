@@ -1,0 +1,14 @@
+{
+  "name": "bahuma20/fahrplan-swiper",
+  "description": "PHP-Backend für Fahrplan Swiper",
+  "require": {
+    "php": "~8.4.0",
+    "vlucas/phpdotenv": "^5.8"
+  },
+  "config": {
+    "platform": {
+      "php": "8.4.0"
+    },
+    "vendor-dir": "backend/vendor"
+  }
+}

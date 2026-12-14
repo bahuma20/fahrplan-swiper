@@ -2,4 +2,7 @@
 /.angular/
 /public/browser/
 /backend/config.php
+/.env
+/backend/.env
+/backend/vendor/
 /.idea/
