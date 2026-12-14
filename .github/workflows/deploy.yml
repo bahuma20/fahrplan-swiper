@@ -1,0 +1,88 @@
+name: Fahrplan Swiper bereitstellen
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fahrplan-swiper-produktion
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Frontend bauen und PHP prüfen
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Quellcode auschecken
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Node.js einrichten
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Angular bauen
+        run: |
+          npm ci
+          npm run build
+
+      - name: PHP-Syntax prüfen
+        run: |
+          docker run --rm -v "$PWD:/app:ro" -w /app php:8.4-cli +            sh -ec 'for file in backend/api.php backend/hub.php public/index.php; do php -l "$file"; done'
+
+      - name: Deployment-Paket erstellen
+        run: |
+          test -s public/browser/index.html
+          tar -czf release.tar.gz +            backend/api.php backend/hub.php public/index.php public/.htaccess public/browser
+
+      - name: Deployment-Paket ablegen
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: fahrplan-swiper-release
+          path: release.tar.gz
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    name: Auf den Webspace übertragen
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && vars.DEPLOY_WEB_ROOT != ''
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - name: Deployment-Skript auschecken
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Deployment-Paket abrufen
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: fahrplan-swiper-release
+
+      - name: Dateien übertragen
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_WEB_ROOT: ${{ vars.DEPLOY_WEB_ROOT }}
+          DEPLOY_PHP_CACHE_HOOK: ${{ vars.DEPLOY_PHP_CACHE_HOOK }}
+          DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+          DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+        run: |
+          if ! command -v ssh >/dev/null || ! command -v rsync >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y openssh-client rsync
+          fi
+          mkdir release
+          tar -xzf release.tar.gz -C release
+          bash .github/scripts/deploy.sh release

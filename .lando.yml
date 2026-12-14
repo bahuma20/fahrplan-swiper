@@ -1,0 +1,26 @@
+name: fahrplan-swiper
+services:
+  appserver:
+    type: php:8.4
+    via: apache:2.4
+    webroot: public
+    composer_version: false
+    db_client: false
+  node:
+    type: compose
+    services:
+      image: node:24-bookworm-slim
+      command: tail -f /dev/null
+  database:
+    type: mysql:8.0
+    creds:
+      database: fahrplan
+      user: fahrplan
+      password: fahrplan
+tooling:
+  npm:
+    service: node
+    dir: /app
+  php:
+    service: appserver
+    dir: /app

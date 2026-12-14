@@ -1,0 +1,60 @@
+# Fahrplan Swiper
+
+Eine mobile Web-App für die offiziellen Talks des 40C3. Ein Swipe nach links setzt einen Favoriten im CCC Hub. Ein Swipe nach rechts überspringt den Talk. Beide Entscheidungen sind auch per Button verfügbar.
+
+Die Farbpalette und die CC0-Grafiken stammen aus dem [40C3-Styleguide](https://events.ccc.de/congress/2026/infos/styleguide/). Jersey 10 und Hack werden lokal ausgeliefert. Ihre Lizenztexte liegen in [src/40c3/fonts](src/40c3/fonts) und im Build unter `licenses/40c3/`.
+
+## Lokal starten
+
+Vorausgesetzt sind Docker Desktop mit WSL-Integration und Lando in der WSL-Distribution. PHP 8.4, Node.js 24 und MySQL 8 laufen in Lando-Containern.
+
+```bash
+cd /mnt/c/Users/maxba/development/fahrplan-swipe
+lando start
+lando npm ci
+lando npm run build
+lando info
+```
+
+Öffne die von `lando info` angezeigte Appserver-Adresse unter `http://localhost:…`. Für laufende Frontend-Änderungen nutze `lando npm run watch` und lade die Seite nach dem Build neu.
+
+## Hub und Datenspeicherung
+
+Erstelle im [CCC Hub](https://events.ccc.de/congress/2026/hub/accounts/api_tokens/) einen Token mit `openid`, `read_public`, `read_favorites` und `write_favorites`. PHP prüft ihn über `GET /congress/2026/auth/me/`. Anschließend lädt PHP alle Seiten der offiziellen Events und löst die Track-Namen auf. Auch Favoriten und Banner werden serverseitig abgerufen. [OpenAPI-Spezifikation des CCC Hub](https://api.events.ccc.de/congress/2026/openapi.json)
+
+Der Browser erhält ein HttpOnly-Sitzungscookie ohne Ablaufdatum. Die PHP-Sitzung enthält den Token, die stabile Hub-Nutzer-ID und die IDs und Banner-Adressen der geladenen Talks. Beim Abmelden werden die Sitzung und das Cookie gelöscht. MySQL speichert pro gesehenem Talk ausschließlich das Paar `USER_ID` und `EVENT_ID` in `SWIPED_EVENTS`. Die Tabelle wird beim ersten Zugriff angelegt. Bei „Gefällt mir“ wird der Talk erst nach erfolgreicher Übernahme in die Hub-Favoriten als gesehen gespeichert.
+
+## Konfiguration
+
+Das Apache-Webroot ist `public/`. Für einen Betrieb außerhalb von Lando sind PHP 8.4 mit `curl` und `pdo_mysql`, Apache mit `mod_rewrite` und aktivierter `.htaccess`, MySQL und HTTPS vorgesehen. Setze `DB_DSN`, `DB_USER` und `DB_PASSWORD` in der Umgebung des PHP-Prozesses. Alternativ kann PHP diese Werte aus einer Datei `backend/config.php` außerhalb des DocumentRoot lesen. Die Datei enthält ein Array mit `dsn`, `user` und `password`. Für Integrationstests kann `HUB_API_ORIGIN` serverseitig auf einen API-Testserver zeigen.
+
+## Automatisch über GitHub Actions bereitstellen
+
+Der [Workflow](.github/workflows/deploy.yml) baut Angular reproduzierbar mit `npm ci`, prüft die PHP-Dateien mit PHP 8.4 und erzeugt ein Release-Artefakt. Ein separater Job überträgt das Release per rsync über SSH, wenn auf dem Standardbranch gebaut wird und das Ziel `DEPLOY_WEB_ROOT` gesetzt ist. Pushes auf `main` und `master` starten Builds. Auf dem Standardbranch lässt sich der Workflow auch manuell im Actions-Tab starten.
+
+Richte einen eigenen Apache-DocumentRoot für Fahrplan Swiper ein, etwa `/home/account/fahrplan-swiper/public`. Das Skript legt das private Verzeichnis `backend` neben `public` an. Der SSH-Benutzer braucht Schreibrechte im DocumentRoot und im Backend-Verzeichnis oder dessen Elternverzeichnis. PHP braucht Lesezugriff auf das Backend. Der MySQL-Benutzer benötigt für `SWIPED_EVENTS` Lese- und Schreibrechte sowie zur erstmaligen automatischen Tabellenerstellung das Recht `CREATE`.
+
+Hinterlege die folgenden Werte in GitHub Actions. `DEPLOY_WEB_ROOT` muss als Repository-Variable gesetzt sein. Die übrigen Werte können in der Umgebung `production` hinterlegt werden. Falls die Umgebung eine Branch-Regel hat, muss der Standardbranch für Deployments zugelassen sein.
+
+| Typ | Name | Wert |
+| --- | --- | --- |
+| Variable | `DEPLOY_HOST` | SSH-Hostname |
+| Variable | `DEPLOY_USER` | SSH-Benutzer |
+| Variable | `DEPLOY_PORT` | SSH-Port, Standard `22` |
+| Repository-Variable | `DEPLOY_WEB_ROOT` | Absoluter, kanonischer Pfad zum projektspezifischen DocumentRoot |
+| Variable | `DEPLOY_PHP_CACHE_HOOK` | Optionaler absoluter Pfad zu einem ausführbaren Skript zum Aktualisieren des Web-PHP-OPcache |
+| Secret | `DEPLOY_SSH_PRIVATE_KEY` | Privater Deployment-Schlüssel für den automatischen SSH-Login |
+| Secret | `DEPLOY_SSH_KNOWN_HOSTS` | Verifizierte `known_hosts`-Zeile des SSH-Servers, bei abweichendem Port mit `[hostname]:port` |
+
+Die Zugangsdaten zu MySQL werden auf dem Server eingerichtet. Bei Verwendung der privaten Datei `backend/config.php` sieht ihre Struktur so aus.
+
+```php
+<?php
+return [
+    'dsn' => 'mysql:host=localhost;dbname=fahrplan;charset=utf8mb4',
+    'user' => 'fahrplan',
+    'password' => 'hier-das-datenbankpasswort-eintragen',
+];
+```
+
+Das Deployment überträgt zuerst die Angular-Assets und die PHP-Dateien und tauscht danach `public/browser/index.html` aus. Die private Datenbankkonfiguration und bereits ausgelieferte, gehashte Assets bleiben auf dem Server erhalten.
