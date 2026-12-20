@@ -14,6 +14,7 @@ export class DeckStatus {
   readonly mode = input.required<DeckStatusMode>();
   readonly categoryTitle = input.required<string>();
   readonly total = input.required<number>();
+  readonly skipped = input(0);
   readonly error = input.required<string>();
   readonly busy = input.required<boolean>();
   readonly retry = output<void>();

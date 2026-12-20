@@ -190,15 +190,23 @@ progress::-moz-progress-bar { background: var(--green); }
 .description pre { overflow: auto; background: var(--background); padding: 10px; }
 .tags { margin-top: 18px; gap: 6px; }
 .actions { margin-top: 12px; padding: 8px 0 max(12px, env(safe-area-inset-bottom)); background: var(--background); }
-.action-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.action-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 9px; }
 .action { display: flex; justify-content: center; align-items: center; gap: 7px; min-height: 49px; padding: 6px 8px; border: 1px solid transparent; font-size: clamp(.8rem, 3.5vw, .98rem); font-weight: 700; }
 .action[aria-busy="true"] { opacity: 1; }
 .action-icon { display: inline-grid; place-items: center; flex: 0 0 1.15em; height: 1.15em; line-height: 1; }
 .action-spinner { border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .75s linear infinite; }
 .like { color: var(--background); background: var(--green); }
+.skip { color: var(--ink); background: var(--surface); border-color: var(--edge); }
 .pass { color: var(--pink); background: var(--background); border-color: var(--pink); }
 .like:hover:enabled { background: var(--green-hover); }
+.skip:hover:enabled { border-color: var(--green); }
 .pass:hover:enabled { color: var(--background); background: var(--pink); }
+
+@media (max-width: 480px) {
+  .action-row { gap: 5px; }
+  .action { flex-direction: column; gap: 4px; padding: 6px 4px; line-height: 1.15; text-align: center; }
+  .skip { min-width: 54px; }
+}
 .swipe-error { max-height: 20dvh; overflow-y: auto; margin-bottom: 6px; }
 .text-button { color: var(--green); border: 0; background: transparent; padding: 3px 0; text-decoration: underline; font-size: .9rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

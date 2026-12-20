@@ -6,7 +6,11 @@
   <p class="error" role="alert">{{ error() }}</p>
   <button type="button" class="primary" [disabled]="busy()" (click)="retry.emit()">Erneut versuchen <span aria-hidden="true">↻</span></button>
 } @else {
-  @if (total() > 0) {
+  @if (skipped() > 0) {
+    <h1>Runde abgeschlossen</h1>
+    <p>Du hast {{ skipped() }} {{ skipped() === 1 ? 'Talk übersprungen' : 'Talks übersprungen' }}. Du kannst sie beim nächsten Aufruf erneut ansehen.</p>
+    <button class="primary" type="button" [disabled]="busy()" (click)="retry.emit()">Übersprungene Talks ansehen <span aria-hidden="true">↻</span></button>
+  } @else if (total() > 0) {
     <span class="finish-icon" aria-hidden="true">✓</span>
     <h1>Alle Talks gesehen</h1>
     <p>Du hast alle Talks in der Kategorie „{{ categoryTitle() }}“ gesehen.</p>

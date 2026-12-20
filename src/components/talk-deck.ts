@@ -16,6 +16,7 @@ export class TalkDeck {
   readonly busy = input.required<boolean>();
   readonly pending = input.required<Decision | null>();
   readonly swipe = output<Decision>();
+  readonly skip = output<void>();
   readonly reload = output<void>();
   readonly disabled = computed(() => this.busy() || this.pending() !== null);
 }

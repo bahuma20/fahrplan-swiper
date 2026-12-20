@@ -15,9 +15,9 @@
   } @else if (current(); as talk) {
     <section appTalkDeck class="deck" aria-labelledby="deck-title" [talk]="talk" [seen]="seen()" [categoryTitle]="categoryTitle()"
       [total]="total()" [error]="error()" [busy]="busy()" [pending]="pending()"
-      (swipe)="swipe($event)" (reload)="loadTalks()"></section>
+      (swipe)="swipe($event)" (skip)="skipTalk()" (reload)="loadTalks()"></section>
   } @else {
-    <section appDeckStatus class="panel state" mode="complete" [total]="total()" [error]="error()"
+    <section appDeckStatus class="panel state" mode="complete" [total]="total()" [skipped]="skipped()" [error]="error()"
       [categoryTitle]="categoryTitle()" [busy]="busy()" (retry)="loadTalks()" (back)="loadCategories()"></section>
   }
 </main>

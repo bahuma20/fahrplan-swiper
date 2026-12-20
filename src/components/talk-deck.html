@@ -19,6 +19,10 @@
       <span class="action-icon" [class.action-spinner]="pending() === 'like'" aria-hidden="true">{{ pending() === 'like' ? '' : '👍' }}</span>
       Gefällt mir
     </button>
+    <button class="action skip" type="button" [disabled]="disabled()" title="Talk überspringen" (click)="skip.emit()">
+      <span class="action-icon" aria-hidden="true">⏭</span>
+      Skip
+    </button>
     <button class="action pass" type="button" [disabled]="disabled()" [attr.aria-busy]="pending() === 'pass' ? 'true' : null" (click)="swipe.emit('pass')">
       <span class="action-icon" [class.action-spinner]="pending() === 'pass'" aria-hidden="true">{{ pending() === 'pass' ? '' : '👎' }}</span>
       Kein Interesse

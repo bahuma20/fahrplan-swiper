@@ -27,8 +27,9 @@ export class App {
   });
   private readonly talks = signal<Talk[]>([]);
   readonly total = signal(0);
+  readonly skipped = signal(0);
   readonly current = computed(() => this.talks()[0]);
-  readonly seen = computed(() => this.total() - this.talks().length);
+  readonly seen = computed(() => this.total() - this.talks().length - this.skipped());
   readonly pending = signal<Decision | null>(null);
 
   constructor() {
@@ -68,6 +69,7 @@ export class App {
     this.selection.set(null);
     this.talks.set([]);
     this.total.set(0);
+    this.skipped.set(0);
     this.screen.set('loading');
     window.scrollTo(0, 0);
     try {
@@ -106,6 +108,7 @@ export class App {
       const { talks, total } = await request<{ talks: Talk[]; total: number }>('talks?' + query);
       this.talks.set(talks);
       this.total.set(total);
+      this.skipped.set(0);
       this.screen.set('deck');
     } catch (error) {
       this.screen.set('load-error');
@@ -143,12 +146,21 @@ export class App {
     }
   }
 
+  skipTalk() {
+    if (!this.current() || this.pending() || this.busy()) return;
+    this.error.set('');
+    this.skipped.update(count => count + 1);
+    this.talks.update(talks => talks.slice(1));
+    window.scrollTo(0, 0);
+  }
+
   private reset() {
     this.categories.set([]);
     this.tags.set([]);
     this.selection.set(null);
     this.talks.set([]);
     this.total.set(0);
+    this.skipped.set(0);
     this.screen.set('login');
   }
 
