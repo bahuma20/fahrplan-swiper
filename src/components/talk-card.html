@@ -10,18 +10,31 @@
   <div class="talk-body">
     @if (currentTalk.track) { <p class="eyebrow track">{{ currentTalk.track }}</p> }
     <h2>{{ currentTalk.title }}</h2>
-    @if (currentTalk.speakers.length) {
-      <ul class="speakers" aria-label="Speaker">
-        @for (speaker of currentTalk.speakers; track $index) {
-          <li>
-            @if (speaker.username && speaker.displayName && speaker.username !== speaker.displayName) {
-              <span class="speaker" tabindex="0" [attr.aria-label]="speaker.username + ' – ' + speaker.displayName">{{ speaker.username }}<span class="tooltip" aria-hidden="true">{{ speaker.displayName }}</span></span>
-            } @else {
-              {{ speaker.username || speaker.displayName }}
-            }
-          </li>
+    @if (currentTalk.speakers.length || currentTalk.room) {
+      <div class="talk-meta">
+        @if (currentTalk.speakers.length) {
+          <div class="talk-speakers">
+            <span class="meta-icon" aria-hidden="true">🎤</span>
+            <ul class="speakers" aria-label="Speaker">
+              @for (speaker of currentTalk.speakers; track $index) {
+                <li>
+                  @if (speaker.username && speaker.displayName && speaker.username !== speaker.displayName) {
+                    <span class="speaker" tabindex="0" [attr.aria-label]="speaker.username + ' – ' + speaker.displayName">{{ speaker.username }}<span class="tooltip" aria-hidden="true">{{ speaker.displayName }}</span></span>
+                  } @else {
+                    {{ speaker.username || speaker.displayName }}
+                  }
+                </li>
+              }
+            </ul>
+          </div>
         }
-      </ul>
+        @if (currentTalk.room) {
+          <span class="talk-room">
+            <span class="meta-icon" aria-hidden="true">📍</span>
+            <span><span class="sr-only">Raum: </span>{{ currentTalk.room }}</span>
+          </span>
+        }
+      </div>
     }
     @if (currentTalk.abstract) { <p class="abstract">{{ currentTalk.abstract }}</p> }
     @if (currentTalk.description) { <div class="description" [innerHTML]="description()"></div> }

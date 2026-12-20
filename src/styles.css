@@ -164,6 +164,11 @@ progress::-moz-progress-bar { background: var(--green); }
 .track { margin-bottom: 9px; }
 .talk h2 { font-size: clamp(2.1rem, 5.5vw, 3.4rem); line-height: .95; }
 .speakers, .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.talk-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-top: 12px; }
+.talk-speakers, .talk-room { display: flex; align-items: baseline; gap: .45em; min-width: 0; font-size: .9rem; }
+.meta-icon { flex-shrink: 0; }
+.talk-meta .speakers { margin: 0; }
+.talk-room { color: var(--muted); }
 .speakers li { color: var(--green); font-size: .9rem; }
 .speakers li + li::before { content: '·'; margin-right: 8px; color: var(--muted); }
 .speaker { position: relative; display: inline-block; text-decoration: underline dotted; text-underline-offset: .22em; }

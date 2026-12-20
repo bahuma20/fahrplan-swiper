@@ -2,6 +2,7 @@ export interface Talk {
   id: string;
   title: string;
   track: string | null;
+  room: string | null;
   abstract: string | null;
   description: string | null;
   tags: string[];

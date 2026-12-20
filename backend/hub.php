@@ -73,12 +73,22 @@ final class Hub
             }
         }
 
+        $rooms = [];
+        if (array_filter($events, fn (array $event) => isset($event['room_id']))) {
+            foreach ($this->pages('/rooms/') as $room) {
+                if (isset($room['id'])) {
+                    $rooms[strtolower($room['id'])] = $room['name'];
+                }
+            }
+        }
+
         $talks = [];
         foreach ($events as $id => $event) {
             $talks[$id] = [
                 'id' => $id,
                 'title' => $event['name'],
                 'track' => $tracks[$event['track_id'] ?? ''] ?? null,
+                'room' => $rooms[strtolower($event['room_id'] ?? '')] ?? ($event['location'] ?? null),
                 'abstract' => $event['abstract'] ?? null,
                 'description' => $event['description']['preferred'] ?? null,
                 'tags' => $event['tags'] ?? [],
