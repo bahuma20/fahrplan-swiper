@@ -1,0 +1,16 @@
+<h1 id="categories-title">Talks entdecken</h1>
+<p class="category-intro">Wähle eine Kategorie aus.</p>
+
+<div class="category-grid">
+  @for (category of categories(); track category.kind) {
+    <button class="panel category-card" type="button" (click)="selectCategory.emit(category.kind)"
+      [attr.aria-label]="labels[category.kind] + ', ' + category.seen + ' von ' + category.total + ' gesehen'">
+      <span class="category-title">
+        <span>{{ labels[category.kind] }}</span>
+        <span class="category-arrow" aria-hidden="true">→</span>
+      </span>
+      <progress [value]="category.seen" [max]="category.total || 1" aria-hidden="true"></progress>
+      <span class="category-count">{{ category.seen }} / {{ category.total }} gesehen</span>
+    </button>
+  }
+</div>

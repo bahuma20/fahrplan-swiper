@@ -10,6 +10,19 @@ export interface Talk {
 }
 
 export type Decision = 'like' | 'pass';
+export type TalkKind = 'official' | 'assembly' | 'sos';
+
+export const CATEGORY_LABELS: Record<TalkKind, string> = {
+  official: 'Kuratierte Talks',
+  assembly: 'Talks von Assemblies',
+  sos: 'Self-organized-Sessions',
+};
+
+export interface TalkCategory {
+  kind: TalkKind;
+  total: number;
+  seen: number;
+}
 
 export class RequestError extends Error {
   constructor(readonly status: number, message: string) {

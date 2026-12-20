@@ -1,5 +1,5 @@
 <div class="deck-heading">
-  <h1 id="deck-title">Talks entdecken</h1>
+  <h1 id="deck-title">{{ categoryTitle() }}</h1>
   <span>{{ seen() }} / {{ total() }} gesehen</span>
 </div>
 <progress [value]="seen()" [max]="total()" aria-label="Gesehene Talks"></progress>

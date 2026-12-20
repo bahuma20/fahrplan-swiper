@@ -12,9 +12,11 @@ export type DeckStatusMode = 'checking' | 'loading' | 'load-error' | 'complete';
 })
 export class DeckStatus {
   readonly mode = input.required<DeckStatusMode>();
+  readonly categoryTitle = input.required<string>();
   readonly total = input.required<number>();
   readonly error = input.required<string>();
   readonly busy = input.required<boolean>();
   readonly retry = output<void>();
+  readonly back = output<void>();
   readonly scheduleUrl = 'https://events.ccc.de/congress/2026/hub/de/schedule/?mode=list&favorited=1&kind=all';
 }

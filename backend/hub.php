@@ -12,6 +12,7 @@ final class ApiError extends RuntimeException
 
 final class Hub
 {
+    public const KINDS = ['official', 'assembly', 'sos'];
     private const PREFIX = '/congress/2026';
     private const SCOPES = ['openid', 'read_public', 'read_favorites', 'write_favorites'];
 
@@ -43,9 +44,26 @@ final class Hub
         return strtolower($userId);
     }
 
-    public function talks(): array
+    public function events(string $kind): array
     {
-        $events = $this->pages('/events/', ['kind' => 'official']);
+        if (!in_array($kind, self::KINDS, true)) {
+            throw new ApiError(400, 'Wähle eine gültige Kategorie aus.');
+        }
+
+        $events = [];
+        foreach ($this->pages('/events/', ['kind' => $kind]) as $event) {
+            if (!self::isId($event['id'] ?? null)) {
+                error_log('Fahrplan Swiper: Event ohne gültige ID übersprungen (' . $kind . ').');
+                continue;
+            }
+            $events[strtolower($event['id'])] = $event;
+        }
+        return $events;
+    }
+
+    public function talks(string $kind = 'official'): array
+    {
+        $events = $this->events($kind);
         $tracks = [];
         if (array_filter($events, fn (array $event) => isset($event['track_id']))) {
             foreach ($this->pages('/conference/tracks/') as $track) {
@@ -56,12 +74,7 @@ final class Hub
         }
 
         $talks = [];
-        foreach ($events as $event) {
-            if (!self::isId($event['id'] ?? null)) {
-                error_log('Fahrplan Swiper: Offizielles Event ohne gültige ID übersprungen.');
-                continue;
-            }
-            $id = strtolower($event['id']);
+        foreach ($events as $id => $event) {
             $talks[$id] = [
                 'id' => $id,
                 'title' => $event['name'],

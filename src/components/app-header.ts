@@ -4,7 +4,11 @@ import { Component, input, output } from '@angular/core';
   selector: 'header[appHeader]',
   template: `
     <div class="topbar-inner">
-      <span class="brand"><span class="brand-icon" aria-hidden="true"></span> Fahrplan <strong>Swiper</strong></span>
+      @if (showBack()) {
+        <button class="logout" type="button" [disabled]="disabled()" (click)="back.emit()"><span aria-hidden="true">←</span> Kategorien</button>
+      } @else {
+        <span class="brand"><span class="brand-icon" aria-hidden="true"></span> Fahrplan <strong>Swiper</strong></span>
+      }
       @if (showLogout()) {
         <button class="logout" type="button" [disabled]="disabled()" (click)="logout.emit()">Abmelden <span aria-hidden="true">↗</span></button>
       } @else {
@@ -15,6 +19,8 @@ import { Component, input, output } from '@angular/core';
 })
 export class AppHeader {
   readonly showLogout = input.required<boolean>();
+  readonly showBack = input.required<boolean>();
   readonly disabled = input.required<boolean>();
   readonly logout = output<void>();
+  readonly back = output<void>();
 }

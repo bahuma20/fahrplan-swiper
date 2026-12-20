@@ -2,6 +2,13 @@
 
 declare(strict_types=1);
 
+use Symfony\Component\Routing\Exception\MethodNotAllowedException;
+use Symfony\Component\Routing\Exception\ResourceNotFoundException;
+use Symfony\Component\Routing\Matcher\UrlMatcher;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\Route;
+use Symfony\Component\Routing\RouteCollection;
+
 require __DIR__ . '/hub.php';
 ini_set('display_errors', '0');
 
@@ -70,6 +77,13 @@ function saveSwipe(PDO $db, Hub $hub, string $userId, string $eventId, string $d
     }
 }
 
+function seenEvents(string $userId): array
+{
+    $seen = database()->prepare('SELECT EVENT_ID FROM SWIPED_EVENTS WHERE USER_ID = ?');
+    $seen->execute([$userId]);
+    return array_fill_keys($seen->fetchAll(PDO::FETCH_COLUMN), true);
+}
+
 function serveBanner(string $url): never
 {
     session_write_close();
@@ -99,6 +113,106 @@ function serveBanner(string $url): never
     exit;
 }
 
+function apiRoutes(): RouteCollection
+{
+    $routes = new RouteCollection();
+    $routes->add('session_status', new Route('/api/session', [
+        '_controller' => 'sessionStatus',
+        '_public' => true,
+    ], methods: ['GET']));
+    $routes->add('session_login', new Route('/api/session', [
+        '_controller' => 'sessionLogin',
+        '_public' => true,
+    ], methods: ['POST']));
+    $routes->add('session_logout', new Route('/api/session', [
+        '_controller' => 'sessionLogout',
+        '_public' => true,
+    ], methods: ['DELETE']));
+    $routes->add('categories', new Route('/api/categories', ['_controller' => 'listCategories'], methods: ['GET']));
+    $routes->add('talks', new Route('/api/talks', ['_controller' => 'listTalks'], methods: ['GET']));
+    $routes->add('swipes', new Route('/api/swipes', ['_controller' => 'recordSwipe'], methods: ['POST']));
+    $routes->add('banner', new Route('/api/banner', ['_controller' => 'getBanner'], methods: ['GET']));
+    return $routes;
+}
+
+function sessionStatus(): never
+{
+    respond(['authenticated' => isset($_SESSION['token'])]);
+}
+
+function sessionLogin(array $body): never
+{
+    $token = is_string($body['token'] ?? null) ? trim($body['token']) : '';
+    if (!preg_match('/^[\x21-\x7e]{1,4096}$/D', $token)) {
+        throw new ApiError(400, 'Gib einen gültigen Hub-API-Token ein.');
+    }
+    $userId = (new Hub($token))->authenticate();
+    session_regenerate_id(true);
+    $_SESSION = ['userId' => $userId, 'token' => $token, 'events' => []];
+    sessionStatus();
+}
+
+function sessionLogout(): never
+{
+    logout();
+    sessionStatus();
+}
+
+function getBanner(): never
+{
+    $id = $_GET['id'] ?? null;
+    if (!Hub::isId($id) || !isset($_SESSION['events'][$id])) {
+        throw new ApiError(404, 'Das Banner ist nicht verfügbar.');
+    }
+    serveBanner($_SESSION['events'][$id]);
+}
+
+function listCategories(): never
+{
+    $hub = new Hub($_SESSION['token']);
+    $seen = seenEvents($_SESSION['userId']);
+    $categories = [];
+    foreach (Hub::KINDS as $kind) {
+        $events = $hub->events($kind);
+        $categories[] = [
+            'kind' => $kind,
+            'total' => count($events),
+            'seen' => count(array_intersect_key($events, $seen)),
+        ];
+    }
+    respond(['categories' => $categories]);
+}
+
+function listTalks(): never
+{
+    $kind = $_GET['kind'] ?? 'official';
+    if (!is_string($kind) || !in_array($kind, Hub::KINDS, true)) {
+        throw new ApiError(400, 'Wähle eine gültige Kategorie aus.');
+    }
+    $talks = (new Hub($_SESSION['token']))->talks($kind);
+    $unseen = array_diff_key($talks, seenEvents($_SESSION['userId']));
+    $_SESSION['events'] = array_replace($_SESSION['events'], array_column($talks, 'imageUrl', 'id'));
+    foreach ($unseen as &$talk) {
+        $talk['imageUrl'] = $talk['imageUrl'] ? '/api/banner?id=' . $talk['id'] : null;
+    }
+    unset($talk);
+    respond(['talks' => array_values($unseen), 'total' => count($talks)]);
+}
+
+function recordSwipe(array $body): never
+{
+    $eventId = $body['eventId'] ?? null;
+    $decision = $body['decision'] ?? null;
+    if (!Hub::isId($eventId) || !in_array($decision, ['like', 'pass'], true)) {
+        throw new ApiError(400, 'Wähle einen gültigen Talk und eine Entscheidung aus.');
+    }
+    if (!array_key_exists($eventId, $_SESSION['events'])) {
+        throw new ApiError(404, 'Der Talk ist nicht in deiner Liste. Lade die Talk-Liste neu.');
+    }
+    saveSwipe(database(), new Hub($_SESSION['token']), $_SESSION['userId'], $eventId, $decision);
+    respond(['saved' => true]);
+}
+
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
@@ -108,16 +222,11 @@ try {
     Dotenv\Dotenv::createImmutable([dirname(__DIR__), __DIR__])->safeLoad();
 
     $method = $_SERVER['REQUEST_METHOD'];
-    $route = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-    $routes = ['/api/session' => ['GET', 'POST', 'DELETE'], '/api/talks' => ['GET'], '/api/swipes' => ['POST'], '/api/banner' => ['GET']];
-    if (!isset($routes[$route])) {
-        throw new ApiError(404, 'Diese Funktion ist nicht verfügbar.');
-    }
-    if (!in_array($method, $routes[$route], true)) {
-        header('Allow: ' . implode(', ', $routes[$route]));
-        throw new ApiError(405, 'Diese Methode ist nicht erlaubt.');
-    }
-    if ($method !== 'GET' && ($_SERVER['HTTP_X_FAHRPLAN'] ?? null) !== '1') {
+    $context = new RequestContext();
+    $context->setMethod($method);
+    $matcher = new UrlMatcher(apiRoutes(), $context);
+    $route = $matcher->match(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/');
+    if (!in_array($method, ['GET', 'HEAD'], true) && ($_SERVER['HTTP_X_FAHRPLAN'] ?? null) !== '1') {
         throw new ApiError(403, 'Diese Anfrage wurde abgelehnt.');
     }
 
@@ -135,7 +244,7 @@ try {
     ]);
     session_start();
 
-    $body = [];
+    $arguments = [];
     if ($method === 'POST') {
         $type = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0]));
         if ($type !== 'application/json') {
@@ -149,60 +258,18 @@ try {
         if (!is_array($body)) {
             throw new ApiError(400, 'Die Anfrage enthält ungültiges JSON.');
         }
+        $arguments = [$body];
     }
 
-    if ($route === '/api/session') {
-        if ($method === 'POST') {
-            $token = is_string($body['token'] ?? null) ? trim($body['token']) : '';
-            if (!preg_match('/^[\x21-\x7e]{1,4096}$/D', $token)) {
-                throw new ApiError(400, 'Gib einen gültigen Hub-API-Token ein.');
-            }
-            $userId = (new Hub($token))->authenticate();
-            session_regenerate_id(true);
-            $_SESSION = ['userId' => $userId, 'token' => $token, 'events' => []];
-        } elseif ($method === 'DELETE') {
-            logout();
-        }
-        respond(['authenticated' => isset($_SESSION['token'])]);
-    }
-
-    if (!isset($_SESSION['token'], $_SESSION['userId'])) {
+    if (!($route['_public'] ?? false) && !isset($_SESSION['token'], $_SESSION['userId'])) {
         throw new ApiError(401, 'Melde dich mit deinem Hub-API-Token an.');
     }
-    $hub = new Hub($_SESSION['token']);
-    $userId = $_SESSION['userId'];
-
-    if ($route === '/api/banner') {
-        $id = $_GET['id'] ?? null;
-        if (!Hub::isId($id) || !isset($_SESSION['events'][$id])) {
-            throw new ApiError(404, 'Das Banner ist nicht verfügbar.');
-        }
-        serveBanner($_SESSION['events'][$id]);
-    }
-
-    if ($route === '/api/talks') {
-        $talks = $hub->talks();
-        $seen = database()->prepare('SELECT EVENT_ID FROM SWIPED_EVENTS WHERE USER_ID = ?');
-        $seen->execute([$userId]);
-        $unseen = array_diff_key($talks, array_fill_keys($seen->fetchAll(PDO::FETCH_COLUMN), true));
-        $_SESSION['events'] = array_column($talks, 'imageUrl', 'id');
-        foreach ($unseen as &$talk) {
-            $talk['imageUrl'] = $talk['imageUrl'] ? '/api/banner?id=' . $talk['id'] : null;
-        }
-        unset($talk);
-        respond(['talks' => array_values($unseen), 'total' => count($talks)]);
-    }
-
-    $eventId = $body['eventId'] ?? null;
-    $decision = $body['decision'] ?? null;
-    if (!Hub::isId($eventId) || !in_array($decision, ['like', 'pass'], true)) {
-        throw new ApiError(400, 'Wähle einen gültigen Talk und eine Entscheidung aus.');
-    }
-    if (!array_key_exists($eventId, $_SESSION['events'])) {
-        throw new ApiError(404, 'Der Talk ist nicht in deiner Liste. Lade die Talk-Liste neu.');
-    }
-    saveSwipe(database(), $hub, $userId, $eventId, $decision);
-    respond(['saved' => true]);
+    $route['_controller'](...$arguments);
+} catch (ResourceNotFoundException $error) {
+    respond(['message' => 'Diese Funktion ist nicht verfügbar.'], 404);
+} catch (MethodNotAllowedException $error) {
+    header('Allow: ' . implode(', ', $error->getAllowedMethods()));
+    respond(['message' => 'Diese Methode ist nicht erlaubt.'], 405);
 } catch (ApiError $error) {
     if ($error->status === 401 && session_status() === PHP_SESSION_ACTIVE && isset($_SESSION['token'])) {
         logout();

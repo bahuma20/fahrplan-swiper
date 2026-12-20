@@ -9,6 +9,7 @@ import { TalkCard } from './talk-card';
 })
 export class TalkDeck {
   readonly talk = input.required<Talk>();
+  readonly categoryTitle = input.required<string>();
   readonly seen = input.required<number>();
   readonly total = input.required<number>();
   readonly error = input.required<string>();

@@ -3,7 +3,8 @@
   "description": "PHP-Backend für Fahrplan Swiper",
   "require": {
     "php": "~8.4.0",
-    "vlucas/phpdotenv": "^5.8"
+    "vlucas/phpdotenv": "^5.8",
+    "symfony/routing": "^7.4"
   },
   "config": {
     "platform": {

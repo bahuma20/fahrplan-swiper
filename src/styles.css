@@ -97,6 +97,16 @@ h1, h2 { font-family: var(--heading); font-weight: 400; }
 .landing-grid { display: grid; gap: 16px; margin-top: 16px; }
 .panel { background: var(--surface); border: 1px solid var(--edge); padding: clamp(20px, 4vw, 31px); }
 .panel h2 { font-size: clamp(1.9rem, 3.4vw, 2.45rem); line-height: 1; }
+.categories { max-width: 740px; margin: 0 auto; }
+.categories h1 { font-size: clamp(2.5rem, 7vw, 4rem); line-height: 1; }
+.category-intro { color: var(--muted); margin: 8px 0 24px; }
+.category-grid { display: grid; gap: 12px; }
+.category-card { display: grid; gap: 14px; width: 100%; color: var(--ink); text-align: left; }
+.category-card:hover { border-color: var(--green); }
+.category-title { display: flex; justify-content: space-between; align-items: center; gap: 18px; font: clamp(1.9rem, 5vw, 2.45rem)/1 var(--heading); }
+.category-arrow { color: var(--green); font: 1.3rem/1 Hack, monospace; }
+.category-count { color: var(--muted); font-size: .85rem; }
+.finish-back { margin-top: 16px; }
 .connect { border-left: 3px solid var(--green); }
 .steps { padding-left: 22px; color: var(--muted); margin: 16px 0 20px; }
 .steps li + li { margin-top: 7px; }

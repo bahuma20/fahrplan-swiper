@@ -1,6 +1,6 @@
 # Fahrplan Swiper
 
-Eine mobile Web-App für die offiziellen Talks des 40C3. Ein Swipe nach links setzt einen Favoriten im CCC Hub. Ein Swipe nach rechts überspringt den Talk. Beide Entscheidungen sind auch per Button verfügbar.
+Eine mobile Web-App für kuratierte Talks, Talks von Assemblies und Self-organized-Sessions des 40C3. Ein Swipe nach links setzt einen Favoriten im CCC Hub. Ein Swipe nach rechts überspringt den Talk. Beide Entscheidungen sind auch per Button verfügbar.
 
 Die Farbpalette und die CC0-Grafiken stammen aus dem [40C3-Styleguide](https://events.ccc.de/congress/2026/infos/styleguide/). Jersey 10 und Hack werden lokal ausgeliefert. Ihre Lizenztexte liegen in [src/40c3/fonts](src/40c3/fonts) und im Build unter `licenses/40c3/`.
 
@@ -21,7 +21,7 @@ lando info
 
 ## Hub und Datenspeicherung
 
-Erstelle im [CCC Hub](https://events.ccc.de/congress/2026/hub/accounts/api_tokens/) einen Token mit `openid`, `read_public`, `read_favorites` und `write_favorites`. PHP prüft ihn über `GET /congress/2026/auth/me/`. Anschließend lädt PHP alle Seiten der offiziellen Events und löst die Track-Namen auf. Auch Favoriten und Banner werden serverseitig abgerufen. [OpenAPI-Spezifikation des CCC Hub](https://api.events.ccc.de/congress/2026/openapi.json)
+Erstelle im [CCC Hub](https://events.ccc.de/congress/2026/hub/accounts/api_tokens/) einen Token mit `openid`, `read_public`, `read_favorites` und `write_favorites`. PHP prüft ihn über `GET /congress/2026/auth/me/`. Anschließend ermittelt PHP den Fortschritt für die Kategorien `official`, `assembly` und `sos`. Für die gewählte Kategorie lädt PHP die Talks und löst die Track-Namen auf. Auch Favoriten und Banner werden serverseitig abgerufen. [OpenAPI-Spezifikation des CCC Hub](https://api.events.ccc.de/congress/2026/openapi.json)
 
 Der Browser erhält ein HttpOnly-Sitzungscookie ohne Ablaufdatum. Die PHP-Sitzung enthält den Token, die stabile Hub-Nutzer-ID und die IDs und Banner-Adressen der geladenen Talks. Beim Abmelden werden die Sitzung und das Cookie gelöscht. MySQL speichert pro gesehenem Talk ausschließlich das Paar `USER_ID` und `EVENT_ID` in `SWIPED_EVENTS`. Die Tabelle wird beim ersten Zugriff angelegt. Bei „Gefällt mir“ wird der Talk erst nach erfolgreicher Übernahme in die Hub-Favoriten als gesehen gespeichert.
 

@@ -1,21 +1,24 @@
 @if (mode() === 'checking' || mode() === 'loading') {
   <div class="loader" aria-hidden="true"></div>
-  <h1>{{ mode() === 'checking' ? 'Sitzung wird geprüft …' : 'Talks werden geladen …' }}</h1>
+  <h1>{{ mode() === 'checking' ? 'Sitzung wird geprüft …' : (categoryTitle() ? 'Talks werden geladen …' : 'Kategorien werden geladen …') }}</h1>
 } @else if (mode() === 'load-error') {
-  <h1>Talk-Liste nicht verfügbar</h1>
+  <h1>{{ categoryTitle() ? 'Talk-Liste nicht verfügbar' : 'Kategorien nicht verfügbar' }}</h1>
   <p class="error" role="alert">{{ error() }}</p>
   <button type="button" class="primary" [disabled]="busy()" (click)="retry.emit()">Erneut versuchen <span aria-hidden="true">↻</span></button>
 } @else {
   @if (total() > 0) {
     <span class="finish-icon" aria-hidden="true">✓</span>
     <h1>Alle Talks gesehen</h1>
-    <p>Du hast alle Talks gesehen und bist jetzt perfekt vorbereitet für deinen Congress.</p>
+    <p>Du hast alle Talks in der Kategorie „{{ categoryTitle() }}“ gesehen.</p>
     <p>Es können jederzeit spontan neue Talks dazukommen. Schau deshalb später noch einmal rein.</p>
     <a class="primary" [href]="scheduleUrl" target="_blank" rel="noopener noreferrer">Sieh dir deinen Fahrplan im Hub an <span aria-hidden="true">↗</span></a>
   } @else {
     <h1>Aktuell sind keine Talks verfügbar</h1>
-    <p>Sobald der Hub offizielle Talks liefert, kannst du hier loslegen.</p>
+    <p>Sobald in der Kategorie „{{ categoryTitle() }}“ Talks verfügbar sind, kannst du hier loslegen.</p>
     <button class="primary" type="button" [disabled]="busy()" (click)="retry.emit()">Talks neu laden <span aria-hidden="true">↻</span></button>
   }
   @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  <div class="finish-back">
+    <button class="text-button" type="button" [disabled]="busy()" (click)="back.emit()">Zur Kategorieauswahl</button>
+  </div>
 }

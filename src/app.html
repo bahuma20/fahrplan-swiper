@@ -1,20 +1,24 @@
 @let activeScreen = screen();
-<header appHeader class="topbar" [showLogout]="activeScreen === 'deck' || activeScreen === 'load-error'"
-  [disabled]="busy() || pending() !== null" (logout)="logout()"></header>
+<header appHeader class="topbar" [showLogout]="activeScreen === 'categories' || activeScreen === 'deck' || activeScreen === 'load-error'"
+  [showBack]="selectedKind() !== null && (activeScreen === 'deck' || activeScreen === 'load-error')"
+  [disabled]="busy() || pending() !== null" (logout)="logout()" (back)="loadCategories()"></header>
 
 <main class="shell">
   @if (activeScreen === 'login') {
     <app-landing-page [busy]="busy()" [error]="error()" (login)="login($event)"></app-landing-page>
+  } @else if (activeScreen === 'categories') {
+    <section appCategorySelection class="categories" aria-labelledby="categories-title"
+      [categories]="categories()" (selectCategory)="selectCategory($event)"></section>
   } @else if (activeScreen !== 'deck') {
     <section appDeckStatus class="panel state" [mode]="activeScreen" [total]="total()" [error]="error()"
-      [busy]="busy()" (retry)="loadTalks()"></section>
+      [categoryTitle]="categoryTitle()" [busy]="busy()" (retry)="loadTalks()"></section>
   } @else if (current(); as talk) {
-    <section appTalkDeck class="deck" aria-labelledby="deck-title" [talk]="talk" [seen]="seen()"
+    <section appTalkDeck class="deck" aria-labelledby="deck-title" [talk]="talk" [seen]="seen()" [categoryTitle]="categoryTitle()"
       [total]="total()" [error]="error()" [busy]="busy()" [pending]="pending()"
       (swipe)="swipe($event)" (reload)="loadTalks()"></section>
   } @else {
     <section appDeckStatus class="panel state" mode="complete" [total]="total()" [error]="error()"
-      [busy]="busy()" (retry)="loadTalks()"></section>
+      [categoryTitle]="categoryTitle()" [busy]="busy()" (retry)="loadTalks()" (back)="loadCategories()"></section>
   }
 </main>
 
