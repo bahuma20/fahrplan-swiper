@@ -1,12 +1,16 @@
 export interface Talk {
   id: string;
   title: string;
+  eventUrl: string | null;
   track: string | null;
   room: string | null;
+  roomUrl: string | null;
+  assembly: string | null;
+  assemblyUrl: string | null;
   abstract: string | null;
   description: string | null;
   tags: string[];
-  speakers: { username: string | null; displayName: string }[];
+  speakers: { username: string | null; displayName: string; profileUrl: string | null }[];
   imageUrl: string | null;
 }
 

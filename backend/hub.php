@@ -14,6 +14,7 @@ final class Hub
 {
     public const KINDS = ['official', 'assembly', 'sos'];
     private const PREFIX = '/congress/2026';
+    private const WEB_BASE = 'https://events.ccc.de/congress/2026/hub/de/';
     private const SCOPES = ['openid', 'read_public', 'read_favorites', 'write_favorites'];
 
     public function __construct(private readonly string $token)
@@ -77,29 +78,83 @@ final class Hub
         if (array_filter($events, fn (array $event) => isset($event['room_id']))) {
             foreach ($this->pages('/rooms/') as $room) {
                 if (isset($room['id'])) {
-                    $rooms[strtolower($room['id'])] = $room['name'];
+                    $rooms[strtolower($room['id'])] = $room;
                 }
             }
         }
 
+        $assemblies = [];
+        if (array_filter($events, fn (array $event) => isset($event['assembly_id']))
+            || ($kind === 'assembly' && array_filter($rooms, fn (array $room) => isset($room['assembly_id'])))) {
+            foreach ($this->pages('/assemblies/') as $assembly) {
+                if (isset($assembly['id'])) {
+                    $assemblies[strtolower($assembly['id'])] = $assembly;
+                }
+            }
+        }
+
+        $profileCodes = $this->speakerProfileCodes($events);
         $talks = [];
         foreach ($events as $id => $event) {
+            $room = $rooms[strtolower($event['room_id'] ?? '')] ?? [];
+            $assembly = $assemblies[strtolower($event['assembly_id'] ?? '')] ?? [];
+            if ($kind === 'assembly' && (!isset($assembly['name']) || $assembly['name'] === 'Assembly-Event')) {
+                // Assembly events can be associated with their actual assembly through their room.
+                $assembly = $assemblies[strtolower($room['assembly_id'] ?? '')] ?? [];
+            }
+            if (($assembly['name'] ?? null) === 'Assembly-Event') {
+                $assembly = [];
+            }
             $talks[$id] = [
                 'id' => $id,
                 'title' => $event['name'],
+                'eventUrl' => self::hubUrl('event', $event['slug'] ?? null),
                 'track' => $tracks[$event['track_id'] ?? ''] ?? null,
-                'room' => $rooms[strtolower($event['room_id'] ?? '')] ?? ($event['location'] ?? null),
+                'room' => $room['name'] ?? ($event['location'] ?? null),
+                'roomUrl' => self::hubUrl('room', $room['slug'] ?? null),
+                'assembly' => $assembly['name'] ?? null,
+                'assemblyUrl' => self::hubUrl('assembly', $assembly['slug'] ?? null),
                 'abstract' => $event['abstract'] ?? null,
                 'description' => $event['description']['preferred'] ?? null,
                 'tags' => $event['tags'] ?? [],
                 'speakers' => array_map(static fn (array $speaker) => [
                     'username' => $speaker['username'] ?? null,
                     'displayName' => $speaker['display_name'],
+                    'profileUrl' => self::hubUrl('profile', $profileCodes[strtolower($speaker['guid'] ?? '')] ?? null),
                 ], $event['speakers'] ?? []),
                 'imageUrl' => self::bannerUrl($event['banner_image']['url'] ?? null),
             ];
         }
         return $talks;
+    }
+
+    private function speakerProfileCodes(array $events): array
+    {
+        $guids = [];
+        foreach ($events as $event) {
+            foreach ($event['speakers'] ?? [] as $speaker) {
+                if (self::isId($speaker['guid'] ?? null)) {
+                    $guids[strtolower($speaker['guid'])] = true;
+                }
+            }
+        }
+
+        $codes = [];
+        foreach (array_chunk(array_keys($guids), 50) as $batch) {
+            foreach ($this->pages('/profiles/', ['guid' => $batch]) as $profile) {
+                foreach (array_merge([$profile['guid'] ?? null], $profile['guids'] ?? []) as $guid) {
+                    if (self::isId($guid)) {
+                        $codes[strtolower($guid)] = $profile['code'] ?? null;
+                    }
+                }
+            }
+        }
+        return $codes;
+    }
+
+    private static function hubUrl(string $section, ?string $identifier): ?string
+    {
+        return $identifier ? self::WEB_BASE . $section . '/' . rawurlencode($identifier) . '/' : null;
     }
 
     public function favorite(string $eventId): void
@@ -117,8 +172,15 @@ final class Hub
     private function pages(string $path, array $query = []): array
     {
         $rows = [];
+        $filters = [];
+        foreach ($query as $name => $values) {
+            foreach ((array) $values as $value) {
+                $filters[] = rawurlencode($name) . '=' . rawurlencode((string) $value);
+            }
+        }
         for ($page = 1; ; $page++) {
-            $result = $this->request($path . '?' . http_build_query($query + ['pageSize' => 100, 'page' => $page]));
+            $parameters = array_merge($filters, ['pageSize=100', 'page=' . $page]);
+            $result = $this->request($path . '?' . implode('&', $parameters));
             $batch = $result['data'] ?? null;
             $size = $result['pagination']['page_size'] ?? null;
             $total = $result['pagination']['total'] ?? null;

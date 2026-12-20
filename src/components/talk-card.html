@@ -1,4 +1,5 @@
 @let currentTalk = talk();
+@let showAssembly = currentTalk.assembly && currentTalk.assembly !== 'CCC';
 @if (offset() < -35 || offset() > 35) {
   <span class="swipe-stamp" [class.stamp-pass]="offset() > 0" aria-hidden="true">{{ offset() < 0 ? 'Gefällt mir' : 'Kein Interesse' }}</span>
 }
@@ -9,16 +10,30 @@
   }
   <div class="talk-body">
     @if (currentTalk.track) { <p class="eyebrow track">{{ currentTalk.track }}</p> }
-    <h2>{{ currentTalk.title }}</h2>
-    @if (currentTalk.speakers.length || currentTalk.room) {
+    <h2>
+      @if (currentTalk.eventUrl) {
+        <a class="talk-title-link" [href]="currentTalk.eventUrl" target="_blank" rel="noopener noreferrer">{{ currentTalk.title }}</a>
+      } @else {
+        {{ currentTalk.title }}
+      }
+    </h2>
+    @if (currentTalk.speakers.length || currentTalk.room || showAssembly) {
       <div class="talk-meta">
         @if (currentTalk.speakers.length) {
-          <div class="talk-speakers">
-            <span class="meta-icon" aria-hidden="true">🎤</span>
+          <div class="meta-tag" title="Speaker">
+            <span class="meta-icon" title="Speaker" aria-hidden="true">🎤</span>
             <ul class="speakers" aria-label="Speaker">
               @for (speaker of currentTalk.speakers; track $index) {
                 <li>
-                  @if (speaker.username && speaker.displayName && speaker.username !== speaker.displayName) {
+                  @if (speaker.profileUrl) {
+                    <a class="speaker" [href]="speaker.profileUrl" target="_blank" rel="noopener noreferrer"
+                      [attr.title]="speaker.displayName" [attr.aria-label]="speaker.username && speaker.username !== speaker.displayName ? speaker.username + ' – ' + speaker.displayName : null">
+                      {{ speaker.username || speaker.displayName }}
+                      @if (speaker.username && speaker.displayName && speaker.username !== speaker.displayName) {
+                        <span class="tooltip" aria-hidden="true">{{ speaker.displayName }}</span>
+                      }
+                    </a>
+                  } @else if (speaker.username && speaker.displayName && speaker.username !== speaker.displayName) {
                     <span class="speaker" tabindex="0" [attr.aria-label]="speaker.username + ' – ' + speaker.displayName">{{ speaker.username }}<span class="tooltip" aria-hidden="true">{{ speaker.displayName }}</span></span>
                   } @else {
                     {{ speaker.username || speaker.displayName }}
@@ -29,10 +44,16 @@
           </div>
         }
         @if (currentTalk.room) {
-          <span class="talk-room">
-            <span class="meta-icon" aria-hidden="true">📍</span>
+          <a class="meta-tag" [attr.href]="currentTalk.roomUrl" target="_blank" rel="noopener noreferrer" title="Raum">
+            <span class="meta-icon" title="Raum" aria-hidden="true">📍</span>
             <span><span class="sr-only">Raum: </span>{{ currentTalk.room }}</span>
-          </span>
+          </a>
+        }
+        @if (showAssembly) {
+          <a class="meta-tag" [attr.href]="currentTalk.assemblyUrl" target="_blank" rel="noopener noreferrer" title="Organisierendes Assembly">
+            <span class="meta-icon" title="Organisierendes Assembly" aria-hidden="true">🙆</span>
+            <span><span class="sr-only">Organisierendes Assembly: </span>{{ currentTalk.assembly }}</span>
+          </a>
         }
       </div>
     }
@@ -40,7 +61,12 @@
     @if (currentTalk.description) { <div class="description" [innerHTML]="description()"></div> }
     @if (currentTalk.tags.length) {
       <ul class="tags" aria-label="Tags">
-        @for (tag of currentTalk.tags; track $index) { <li>{{ tag }}</li> }
+        @for (tag of currentTalk.tags; track $index) {
+          <li class="meta-tag" title="Tag">
+            <span class="meta-icon" title="Tag" aria-hidden="true">🏷️</span>
+            <span>{{ tag }}</span>
+          </li>
+        }
       </ul>
     }
   </div>
