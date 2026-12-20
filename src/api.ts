@@ -29,6 +29,12 @@ export interface TalkCategory {
   seen: number;
 }
 
+export interface TalkTag {
+  tag: string;
+  total: number;
+  seen: number;
+}
+
 export class RequestError extends Error {
   constructor(readonly status: number, message: string) {
     super(message);

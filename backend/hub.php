@@ -62,9 +62,12 @@ final class Hub
         return $events;
     }
 
-    public function talks(string $kind = 'official'): array
+    public function talks(string $kind = 'official', ?string $tag = null): array
     {
         $events = $this->events($kind);
+        if ($tag !== null) {
+            $events = array_filter($events, fn (array $event) => in_array($tag, $event['tags'] ?? [], true));
+        }
         $tracks = [];
         if (array_filter($events, fn (array $event) => isset($event['track_id']))) {
             foreach ($this->pages('/conference/tracks/') as $track) {

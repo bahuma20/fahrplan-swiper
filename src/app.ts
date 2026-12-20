@@ -1,5 +1,5 @@
 import { Component, computed, signal } from '@angular/core';
-import { CATEGORY_LABELS, type Decision, type Talk, type TalkCategory, type TalkKind, RequestError, request } from './api';
+import { CATEGORY_LABELS, type Decision, type Talk, type TalkCategory, type TalkKind, type TalkTag, RequestError, request } from './api';
 import { AppFooter } from './components/app-footer';
 import { AppHeader } from './components/app-header';
 import { CategorySelection } from './components/category-selection';
@@ -19,10 +19,11 @@ export class App {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly categories = signal<TalkCategory[]>([]);
-  readonly selectedKind = signal<TalkKind | null>(null);
+  readonly tags = signal<TalkTag[]>([]);
+  readonly selection = signal<{ kind: TalkKind } | { tag: string } | null>(null);
   readonly categoryTitle = computed(() => {
-    const kind = this.selectedKind();
-    return kind ? CATEGORY_LABELS[kind] : '';
+    const selection = this.selection();
+    return selection ? ('kind' in selection ? CATEGORY_LABELS[selection.kind] : selection.tag) : '';
   });
   private readonly talks = signal<Talk[]>([]);
   readonly total = signal(0);
@@ -64,14 +65,15 @@ export class App {
 
   async loadCategories() {
     this.error.set('');
-    this.selectedKind.set(null);
+    this.selection.set(null);
     this.talks.set([]);
     this.total.set(0);
     this.screen.set('loading');
     window.scrollTo(0, 0);
     try {
-      const { categories } = await request<{ categories: TalkCategory[] }>('categories');
+      const { categories, tags } = await request<{ categories: TalkCategory[]; tags: TalkTag[] }>('categories');
       this.categories.set(categories);
+      this.tags.set(tags);
       this.screen.set('categories');
     } catch (error) {
       this.screen.set('load-error');
@@ -80,21 +82,28 @@ export class App {
   }
 
   selectCategory(kind: TalkKind) {
-    this.selectedKind.set(kind);
+    this.selection.set({ kind });
+    window.scrollTo(0, 0);
+    void this.loadTalks();
+  }
+
+  selectTag(tag: string) {
+    this.selection.set({ tag });
     window.scrollTo(0, 0);
     void this.loadTalks();
   }
 
   async loadTalks() {
-    const kind = this.selectedKind();
-    if (!kind) {
+    const selection = this.selection();
+    if (!selection) {
       await this.loadCategories();
       return;
     }
     this.error.set('');
     this.screen.set('loading');
     try {
-      const { talks, total } = await request<{ talks: Talk[]; total: number }>('talks?kind=' + kind);
+      const query = new URLSearchParams(selection);
+      const { talks, total } = await request<{ talks: Talk[]; total: number }>('talks?' + query);
       this.talks.set(talks);
       this.total.set(total);
       this.screen.set('deck');
@@ -136,7 +145,8 @@ export class App {
 
   private reset() {
     this.categories.set([]);
-    this.selectedKind.set(null);
+    this.tags.set([]);
+    this.selection.set(null);
     this.talks.set([]);
     this.total.set(0);
     this.screen.set('login');

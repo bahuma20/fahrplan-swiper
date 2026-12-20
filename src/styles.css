@@ -106,6 +106,13 @@ h1, h2 { font-family: var(--heading); font-weight: 400; }
 .category-title { display: flex; justify-content: space-between; align-items: center; gap: 18px; font: clamp(1.9rem, 5vw, 2.45rem)/1 var(--heading); }
 .category-arrow { color: var(--green); font: 1.3rem/1 Hack, monospace; }
 .category-count { color: var(--muted); font-size: .85rem; }
+.tag-heading { margin: 24px 0 10px; font-size: 1.8rem; }
+.tag-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 6px; }
+.tag-group.meta-tag { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 6px 8px; min-height: 44px; text-align: left; width: 100%; }
+.tag-group:hover, .tag-group:focus-visible { border-color: var(--green); }
+.tag-group-label { overflow-wrap: anywhere; }
+.tag-group-count { color: var(--muted); white-space: nowrap; }
+.tag-group progress { grid-column: 1 / -1; height: 3px; }
 .finish-back { margin-top: 16px; }
 .connect { border-left: 3px solid var(--green); }
 .steps { padding-left: 22px; color: var(--muted); margin: 16px 0 20px; }

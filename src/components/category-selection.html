@@ -1,5 +1,5 @@
 <h1 id="categories-title">Talks entdecken</h1>
-<p class="category-intro">Wähle eine Kategorie aus.</p>
+<p class="category-intro">Wähle eine Kategorie oder einen Tag aus.</p>
 
 <div class="category-grid">
   @for (category of categories(); track category.kind) {
@@ -14,3 +14,17 @@
     </button>
   }
 </div>
+
+@if (tags().length) {
+  <h2 class="tag-heading">Nach Tags</h2>
+  <div class="tag-grid">
+    @for (group of tags(); track group.tag) {
+      <button class="tag-group meta-tag" type="button" (click)="selectTag.emit(group.tag)"
+        [attr.aria-label]="group.tag + ', ' + group.seen + ' von ' + group.total + ' gesehen'">
+        <span class="tag-group-label"><span aria-hidden="true">🏷️</span> {{ group.tag }}</span>
+        <span class="tag-group-count">{{ group.seen }}/{{ group.total }}</span>
+        <progress [value]="group.seen" [max]="group.total" aria-hidden="true"></progress>
+      </button>
+    }
+  </div>
+}

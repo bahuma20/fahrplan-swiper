@@ -172,6 +172,7 @@ function listCategories(): never
     $hub = new Hub($_SESSION['token']);
     $seen = seenEvents($_SESSION['userId']);
     $categories = [];
+    $tagEvents = [];
     foreach (Hub::KINDS as $kind) {
         $events = $hub->events($kind);
         $categories[] = [
@@ -179,17 +180,42 @@ function listCategories(): never
             'total' => count($events),
             'seen' => count(array_intersect_key($events, $seen)),
         ];
+        foreach ($events as $id => $event) {
+            foreach ($event['tags'] ?? [] as $tag) {
+                if (is_string($tag) && trim($tag) !== '') {
+                    $tagEvents[$tag][$id] = true;
+                }
+            }
+        }
     }
-    respond(['categories' => $categories]);
+    $tags = [];
+    foreach ($tagEvents as $tag => $events) {
+        $tags[] = [
+            'tag' => (string) $tag,
+            'total' => count($events),
+            'seen' => count(array_intersect_key($events, $seen)),
+        ];
+    }
+    usort($tags, fn (array $a, array $b) =>
+        ($a['seen'] === $a['total']) <=> ($b['seen'] === $b['total'])
+        ?: $b['total'] <=> $a['total']
+        ?: strnatcasecmp($a['tag'], $b['tag']));
+    respond(['categories' => $categories, 'tags' => $tags]);
 }
 
 function listTalks(): never
 {
     $kind = $_GET['kind'] ?? 'official';
-    if (!is_string($kind) || !in_array($kind, Hub::KINDS, true)) {
+    $tag = $_GET['tag'] ?? null;
+    if (!is_string($kind) || !in_array($kind, Hub::KINDS, true)
+        || ($tag !== null && (!is_string($tag) || trim($tag) === '' || isset($_GET['kind'])))) {
         throw new ApiError(400, 'Wähle eine gültige Kategorie aus.');
     }
-    $talks = (new Hub($_SESSION['token']))->talks($kind);
+    $hub = new Hub($_SESSION['token']);
+    $talks = [];
+    foreach ($tag === null ? [$kind] : Hub::KINDS as $selectedKind) {
+        $talks += $hub->talks($selectedKind, $tag);
+    }
     $unseen = array_diff_key($talks, seenEvents($_SESSION['userId']));
     $_SESSION['events'] = array_replace($_SESSION['events'], array_column($talks, 'imageUrl', 'id'));
     foreach ($unseen as &$talk) {

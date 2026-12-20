@@ -1,6 +1,6 @@
 @let activeScreen = screen();
 <header appHeader class="topbar" [showLogout]="activeScreen === 'categories' || activeScreen === 'deck' || activeScreen === 'load-error'"
-  [showBack]="selectedKind() !== null && (activeScreen === 'deck' || activeScreen === 'load-error')"
+  [showBack]="selection() !== null && (activeScreen === 'deck' || activeScreen === 'load-error')"
   [disabled]="busy() || pending() !== null" (logout)="logout()" (back)="loadCategories()"></header>
 
 <main class="shell">
@@ -8,7 +8,7 @@
     <app-landing-page [busy]="busy()" [error]="error()" (login)="login($event)"></app-landing-page>
   } @else if (activeScreen === 'categories') {
     <section appCategorySelection class="categories" aria-labelledby="categories-title"
-      [categories]="categories()" (selectCategory)="selectCategory($event)"></section>
+      [categories]="categories()" [tags]="tags()" (selectCategory)="selectCategory($event)" (selectTag)="selectTag($event)"></section>
   } @else if (activeScreen !== 'deck') {
     <section appDeckStatus class="panel state" [mode]="activeScreen" [total]="total()" [error]="error()"
       [categoryTitle]="categoryTitle()" [busy]="busy()" (retry)="loadTalks()"></section>
